@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APC Capture</title>
+
+<link rel="manifest" href="manifest.json">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<style>
+body { font-family: Arial; background:#f2f2f2; padding:10px }
+section { background:#fff; padding:15px; margin-bottom:10px; border-radius:8px }
+button { padding:12px; width:100%; margin-top:8px }
+input { width:100%; padding:10px; margin-top:5px }
+video { width:100%; border-radius:8px }
+</style>
+</head>
+
+<body>
+
+<h2>APC Membership Capture</h2>
+
+<section>
+<h3>Scan NIN Card</h3>
+<video id="video" autoplay></video>
+<button onclick="scan('nin')">Capture NIN</button>
+<input id="nin" placeholder="NIN">
+</section>
+
+<section>
+<h3>Personal Details</h3>
+<input placeholder="Full Name">
+<input placeholder="Phone Number">
+<input placeholder="Ward">
+<input placeholder="Polling Unit">
+</section>
+
+<section>
+<h3>Scan Voter's Card</h3>
+<button onclick="scan('vin')">Capture VIN</button>
+<input id="vin" placeholder="VIN">
+</section>
+
+<button onclick="submitData()">Proceed</button>
+
+<canvas id="canvas" hidden></canvas>
+
+<script>
+navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+.then(s => video.srcObject = s);
+
+function scan(type) {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(video, 0, 0);
+
+  Tesseract.recognize(canvas, 'eng')
+  .then(r => {
+    const match = extractNumber(r.data.text, type);
+    if (match) document.getElementById(type).value = match[0];
+    else alert("Try again. Ensure good lighting.");
+  });
+}
+
+function extractNumber(text, type) {
+  text = text.replace(/\s/g, '');
+  if (type === "nin") return text.match(/\b\d{11}\b/);
+  if (type === "vin") return text.match(/\b[A-Z0-9]{10,20}\b/);
+}
+
+function submitData() {
+  if (!nin.value || !vin.value) {
+    alert("NIN & VIN required");
+    return;
+  }
+  alert("Data captured successfully. Proceed to APC portal.");
+}
+</script>
+
+</body>
+  </html>
